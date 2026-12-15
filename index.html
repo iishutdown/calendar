@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENSAM Timetable</title>
+<link rel="icon" href="calendar.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* VOICE everyday student tool, calm and exact
+   IDEA an Arts et Metiers engineering drawing sheet: bordeaux title block, fine grid, every session a part on the sheet
+   PICTURE the week grid itself, sessions placed at true times, a live "now" rule
+   COLOUR white sheet, ENSAM bordeaux #8a1538 band, one hue per module, exams hatched
+   TYPE Barlow Condensed (technical lettering) + Barlow
+   LAYOUT band with now/next and exams; toolbar; full width grid. Phone: day strip + one day */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121014);--ink:light-dark(#1b1418,#f1ebee);--mute:light-dark(#6b5f65,#a99ba2);--line:light-dark(#ece4e7,#2a2328);--line2:light-dark(#d9ccd1,#3a3036);--panel:light-dark(#faf6f7,#1a171a);--bord:#8a1538;--bord2:light-dark(#6e0f2b,#4a0c1e);--acc:#ff3b5c;--hr:56px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+h1,h2,.cond{font-family:"Barlow Condensed",Barlow,sans-serif}
+.band{background:linear-gradient(160deg,var(--bord),var(--bord2));color:#fff;padding:22px max(4vw,16px) 24px}
+.top{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px 32px;align-items:stretch}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.01em;margin:0 0 4px;font-weight:700}
+.sub{opacity:.82;margin:0 0 16px;font-size:15px}
+.top>div:first-child{display:flex;flex-direction:column}.cards{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px}
+.card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;min-height:96px;display:flex;flex-direction:column;justify-content:flex-start}
+.card:hover{background:rgba(255,255,255,.16)}
+.card small{display:block;opacity:.75;font-size:13px}
+.card b{display:block;font:700 22px/1.15 "Barlow Condensed",sans-serif;margin:2px 0}
+.card span{font-size:14px;opacity:.9}
+.exams{background:rgba(0,0,0,.18);border-radius:12px;padding:12px 14px}
+.exams h2{margin:0 0 6px;font-size:20px;font-weight:600}
+.ex{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid rgba(255,255,255,.14);cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left;color:#fff}
+.ex .d{font:700 17px "Barlow Condensed",sans-serif;white-space:nowrap;width:4.6em}
+.ex .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ex .c{font-size:13px;opacity:.8;white-space:nowrap}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px max(4vw,16px)}
+.barin{max-width:1320px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--bord)}
+.btn:focus-visible,.card:focus-visible,.ev:focus-visible,.chip:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;min-height:40px;padding:0 14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bord);color:#fff}
+.title{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin-right:auto;white-space:nowrap}
+.stat{color:var(--mute);font-size:14px;white-space:nowrap}
+#q{min-height:40px;border:1px solid var(--line2);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px;width:12em}
+.chips{max-width:1320px;margin:10px auto 0;display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:99px;padding:4px 10px 4px 6px;background:var(--bg);cursor:pointer;font-size:13px}
+.chip i{width:12px;height:12px;border-radius:50%;background:hsl(var(--h) 65% 50%)}
+.chip[aria-pressed=false]{opacity:.4;text-decoration:line-through}
+main{max-width:1320px;margin:0 auto;padding:16px max(4vw,16px) 40px}
+.ev{--bgc:light-dark(hsl(var(--h) 85% 93%),hsl(var(--h) 35% 20%));--fg:light-dark(hsl(var(--h) 70% 22%),hsl(var(--h) 80% 86%));--st:light-dark(hsl(var(--h) 60% 45%),hsl(var(--h) 60% 60%));background:var(--bgc);color:var(--fg);border:1px solid color-mix(in srgb,var(--st) 45%,transparent);border-radius:8px;cursor:pointer;text-align:left;font-size:13px;line-height:1.25;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start}
+.ev.exam{background:repeating-linear-gradient(-45deg,var(--bgc) 0 7px,color-mix(in srgb,var(--st) 22%,var(--bgc)) 7px 14px);border:2px solid var(--st)}
+.ev.past{opacity:.55}
+.ev b{display:block;font-weight:600;font-size:14px}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:0 6px;border-radius:99px;background:var(--st);color:var(--bg);margin-right:4px;vertical-align:1px}
+/* week grid */
+.grid{display:grid;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+.hd{padding:8px 6px;border-bottom:1px solid var(--line);border-left:1px solid var(--line);text-align:center;cursor:pointer;background:var(--panel)}
+.hd small{display:block;color:var(--mute);font-size:13px}
+.hd b{font:700 24px/1 "Barlow Condensed",sans-serif}
+.hd.today{background:var(--bord);color:#fff}.hd.today small{color:#fff;opacity:.85}
+.gut{position:relative;border-right:0}
+.gut span{position:absolute;right:6px;font-size:13px;color:var(--mute);transform:translateY(-50%);white-space:nowrap}
+.col{position:relative;border-left:1px solid var(--line);background-image:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px var(--hr))}
+.col.today{background-color:light-dark(#fdf3f6,#1d1418)}
+.col .ev{position:absolute;left:4px;right:4px;padding:5px 7px}
+.now{position:absolute;left:0;right:0;height:2px;background:var(--acc);z-index:3;pointer-events:none}
+.now::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
+.strip{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px;margin-bottom:12px}
+.strip button{border:1px solid var(--line2);background:var(--bg);border-radius:10px;padding:6px 0;cursor:pointer;min-height:56px}
+.strip button[aria-pressed=true]{background:var(--bord);color:#fff;border-color:var(--bord)}
+.strip small{display:block;font-size:13px}
+.strip b{font:700 20px/1 "Barlow Condensed",sans-serif}
+.strip i{display:block;height:4px;width:18px;margin:4px auto 0;border-radius:2px;background:currentColor;opacity:.5}
+/* month */
+.mon{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.mon .wd{padding:8px;font-size:13px;color:var(--mute);background:var(--panel);border-bottom:1px solid var(--line)}
+.mc{min-height:112px;border-top:1px solid var(--line);border-left:1px solid var(--line);padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:3px;background:none;border-right:0;border-bottom:0;text-align:left}
+.mc:nth-child(7n+1){border-left:0}
+.mc.out{color:var(--mute);background:var(--panel)}
+.mc .n{font:700 18px/1 "Barlow Condensed",sans-serif;margin-bottom:2px}
+.mc.today .n{background:var(--bord);color:#fff;border-radius:99px;padding:3px 7px;align-self:flex-start}
+.mc .ev{padding:2px 6px;white-space:nowrap;text-overflow:ellipsis;font-size:12px}
+/* agenda */
+.ag h3{font:700 20px/1.1 "Barlow Condensed",sans-serif;margin:22px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.ag h3.today{color:var(--bord)}
+.row{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:14px;margin-bottom:8px}
+.row .t{font:700 26px/1 "Barlow Condensed",sans-serif;text-align:right;padding-top:8px;white-space:nowrap}
+.row .t small{display:block;font:400 13px Barlow,sans-serif;color:var(--mute);margin-top:3px}
+.row .ev{padding:10px 12px;font-size:14px;width:100%}
+.row .ev b{font-size:16px}
+.empty{padding:40px;text-align:center;color:var(--mute);border:1px dashed var(--line2);border-radius:14px}
+.src{max-width:1320px;margin:0 auto;padding:0 max(4vw,16px) 30px;color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.src a{color:inherit}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(10,4,8,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.ov.on{display:flex}
+.dlg{--h:340;--bgc:light-dark(hsl(var(--h) 85% 93%),hsl(var(--h) 35% 20%));--fg:light-dark(hsl(var(--h) 70% 22%),hsl(var(--h) 80% 86%));--st:light-dark(hsl(var(--h) 60% 45%),hsl(var(--h) 60% 60%));background:var(--bg);color:var(--ink);border-radius:16px;max-width:480px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.dh{padding:18px 20px 14px;background:var(--bgc);color:var(--fg)}
+.dh h2{margin:4px 0 0;font-size:28px;line-height:1.05}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;padding:16px 20px;margin:0}
+.dl dt{color:var(--mute);font-size:14px}.dl dd{margin:0}
+.df{padding:0 20px 18px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+textarea{width:100%;min-height:120px;border:1px solid var(--line2);border-radius:10px;padding:10px;font:14px/1.4 ui-monospace,monospace;background:var(--panel);color:var(--ink)}
+.note{font-size:14px;color:var(--mute)}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){:root{--hr:52px}.bar{position:static}.chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.chip{flex:none}.title{width:100%}#q{flex:1}.mc{min-height:64px}.mc .ev{font-size:0;height:6px;padding:0;border-width:0}.row{grid-template-columns:4.2em minmax(0,1fr)}.row .t{font-size:22px}}
+@media(prefers-reduced-motion:no-preference){.now{transition:top .6s}.ev{transition:transform .12s}.ev:hover{transform:translateY(-1px)}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="top">
+    <div>
+      <h1>My ENSAM timetable</h1>
+      <p class="sub" id="who">Master Factory of the Future, S1 · Paris campus</p>
+      <div class="cards" id="cards"></div>
+    </div>
+    <div class="exams"><h2>Upcoming exams</h2><div id="exams"></div></div>
+  </div>
+</header>
+<div class="bar">
+  <div class="barin">
+    <div class="title" id="rng"></div>
+    <button class="btn" id="prev" aria-label="Previous">‹</button>
+    <button class="btn" id="today">Today</button>
+    <button class="btn" id="next" aria-label="Next">›</button>
+    <div class="seg" id="views">
+      <button data-v="day">Day</button><button data-v="week">Week</button><button data-v="month">Month</button><button data-v="agenda">List</button>
+    </div>
+    <input id="q" type="search" placeholder="Search course, room, teacher" aria-label="Search">
+    <span class="stat" id="stat"></span>
+  </div>
+  <div class="chips" id="chips"></div>
+</div>
+<main id="main"></main>
+<div class="src"><span id="srcinfo"></span><button class="btn" id="upd">Update schedule</button></div>
+<div class="ov" id="ov" role="dialog" aria-modal="true"><div class="dlg" id="dlg"></div></div>
+<script>
+{
+const FEED='';
+const SNAP_DATE='2 Dec 2026';
+// Snapshot of the feed: start, end, room, code, type, module, teacher, note (Paris local time)
+const SNAP=[["20261130T130000","20261130T143000","PA_Salle_R2","MR_FOF_S1_BIBT_PA_2627","CM","Bibliography Technics","JEROME Arnaud","Bibliography"],["20261130T144000","20261130T175000","PA_Salle_AGO_INFO","MR_FOF_S1_CAD1_PA_2627","CM","Computer Aided Design","MARQUEZ COSTA Juan-Pablo","CAD"],["20261201T080000","20261201T093000","PA_Salle_C4","FITE_S7_LV2_PA_2627","ED_TD","Langue vivante 2 S7","BUSSO Hugo",""],["20261201T094000","20261201T125000","PA_Salle_R2","MR_FOF_S1_THSC_PA_2627","CM","Thermal Science","RANC Nicolas","Thermal sciences"],["20261201T140000","20261201T170000","PA_Salle_BYOD","MR_FOF_S1_MAT1_PA_2627","CM","Material Science","OUNI Anissa","Materials science"],["20261202T090000","20261202T120000","PA_SALLE_ACCENS","MR_FOF_S1_FLE1_PA_2627","CM","Foreign Language","CAMARERO Julia","FLE"],["20261202T130000","20261202T160000","PA_Salle_EAO_INFO","MR_FOF_S1_NUMS_PA_2627","CM","Numerical Methods","GLOERFELT Xavier","Numerical Methods"],["20261203T090000","20261203T121000","PA_Labo_de_langues_5","MR_FOF_S1_DPST_PA_2627","CM","Data Processing and Statistics","LOISEAU Jean-Christophe","Statistics"],["20261203T140000","20261203T170000","PA_Salle_BYOD","MR_FOF_S1_FLE1_PA_2627","CM","Foreign Language","CAMARERO Julia","FLE"],["20261204T083000","20261204T120000","PA_Salle_P4","MR_FOF_S1_SMCH_PA_2627","CM","Solid Mechanics","MUTH-SENG Christophe",""],["20261204T130000","20261204T161000","PA_Salle_R2","MR_FOF_S1_IFEA_PA_2627","CM","Introduction to finite element method","Yasothan Yannick","Finite Elements"],["20261207T090000","20261207T120000","PA_Salle_P4","MR_FOF_S1_DPST_PA_2627","CM","Data Processing and Statistics","LOISEAU Jean-Christophe","Statistics"],["20261207T130000","20261207T143000","PA_Salle_R4","MR_FOF_S1_BIBT_PA_2627","CM","Bibliography Technics","JEROME Arnaud","Bibliography"],["20261207T144000","20261207T175000","PA_Salle_L5","MR_FOF_S1_CAD1_PA_2627","CM","Computer Aided Design","MARQUEZ COSTA Juan-Pablo","CAD"],["20261208T080000","20261208T093000","PA_Salle_C3","FITE_S7_LV2_PA_2627","ED_TD","Langue vivante 2 S7","BUSSO Hugo",""],["20261208T094000","20261208T125000","PA_Salle_R2","MR_FOF_S1_THSC_PA_2627","CM","Thermal Science","RANC Nicolas","Thermal sciences"],["20261208T140000","20261208T171000","PA_Salle_BYOD","MR_FOF_S1_PDMS_PA_2627","CM","Product Design Method","BRIARD Tristan","Product Design Method"],["20261209T090000","20261209T120000","PA_SALLE_ACCENS","MR_FOF_S1_FLE1_PA_2627","CM","Foreign Language","CAMARERO Julia","FLE"],["20261209T130000","20261209T160000","PA_Salle_A3_INFO","MR_FOF_S1_NUMS_PA_2627","CM","Numerical Methods","GLOERFELT Xavier","Numerical Methods"],["20261211T083000","20261211T120000","PA_Salle_BME_B","MR_FOF_S1_SMCH_PA_2627","CM","Solid Mechanics","MUTH-SENG Christophe",""],["20261211T130000","20261211T150000","PA_Salle_R2","MR_FOF_S1_PMNG_PA_2627","CM","Project Management","GARBAYA Samir",""],["20261214T090000","20261214T120000","PA_Salle_BYOD","MR_FOF_S1_DPST_PA_2627","TEST","Data Processing and Statistics","LOISEAU Jean-Christophe","Exam : Statistics"],["20261214T130000","20261214T140000","PA_Salle_R2","MR_FOF_S1_SENG_PA_2627","CM","Scientific English","JEROME Arnaud","Scientific english"],["20261214T140000","20261214T170000","PA_Salle_R2","MR_FOF_S1_BIBT_PA_2627","CM","Bibliography Technics","GARBAYA Samir","Bibliography"],["20261215T080000","20261215T093000","PA_Salle_C3","FITE_S7_LV2_PA_2627","ED_TD","Langue vivante 2 S7","BUSSO Hugo",""],["20261215T094000","20261215T125000","PA_Salle_A3_INFO","MR_FOF_S1_CAD1_PA_2627","CM","Computer Aided Design","MARQUEZ COSTA Juan-Pablo","CAD"],["20261215T144000","20261215T175000","PA_Salle_BYOD","MR_FOF_S1_PDMS_PA_2627","CM","Product Design Method","MEYRUEIS Vincent","Product Design Method"],["20261216T090000","20261216T120000","PA_SALLE_ACCENS","MR_FOF_S1_FLE1_PA_2627","CM","Foreign Language","CAMARERO Julia","FLE"],["20261216T140000","20261216T153000","PA_Salle_R2","MR_FOF_S1_MAT1_PA_2627","TEST","Material Science","OUNI Anissa","EXAM : Materials science"],["20261217T080000","20261217T111000","PA_Salle_AGO_INFO","MR_FOF_S1_IFEA_PA_2627","CM","Introduction to finite element method","Yasothan Yannick","FEM"],["20261217T130000","20261217T150000","PA_Salle_R2","MR_FOF_S1_PMNG_PA_2627","TEST","Project Management","GARBAYA Samir","EXAM"],["20270105T080000","20270105T093000","PA_Salle_C3","FITE_S7_LV2_PA_2627","ED_TD","Langue vivante 2 S7","BUSSO Hugo",""],["20270105T094000","20270105T111000","PA_Salle_P1","MR_FOF_S1_THSC_PA_2627","CM","Thermal Science","RANC Nicolas","Thermal sciences"],["20270106T090000","20270106T120000","PA_SALLE_ACCENS","MR_FOF_S1_FLE1_PA_2627","CM","Foreign Language","CAMARERO Julia","FLE"],["20270106T140000","20270106T160000","PA_Salle_BME_B","MR_FOF_S1_SMCH_PA_2627","TEST","Solid Mechanics","MUTH-SENG Christophe","EXAM : Mechanics"],["20270107T112000","20270107T125000","PA_Salle_P1","MR_FOF_S1_NUMS_PA_2627","TEST","Numerical Methods","GLOERFELT Xavier","EXAM : Numerical Methods"],["20270108T094000","20270108T125000","PA_Salle_BYOD","MR_FOF_S1_PDMS_PA_2627","CM","Product Design Method","SEGONDS Frederic","Product Design Method"],["20270108T144000","20270108T175000","PA_Salle_A3_INFO","MR_FOF_S1_IFEA_PA_2627","CM","Introduction to finite element method","Yasothan Yannick","FEM"],["20270111T093000","20270111T123000","PA_Salle_C1","MR_FOF_S1_PDMS_PA_2627","TEST","Product Design Method","MEYRUEIS Vincent","Product Design Method"],["20270112T130000","20270112T160000","PA_Salle_AGO_INFO","MR_FOF_S1_CAD1_PA_2627","TEST","Computer Aided Design","MARQUEZ COSTA Juan-Pablo","EXAM : CAD"],["20270113T090000","20270113T120000","PA_SALLE_ACCENS","MR_FOF_S1_FLE1_PA_2627","CM","Foreign Language","CAMARERO Julia","FLE"],["20270115T130000","20270115T160000","PA_Salle_A3_INFO","MR_FOF_S1_IFEA_PA_2627","CM","Introduction to finite element method","Yasothan Yannick","FEM"],["20270120T090000","20270120T120000","PA_SALLE_ACCENS","MR_FOF_S1_FLE1_PA_2627","CM","Foreign Language","CAMARERO Julia","FLE"],["20270122T130000","20270122T160000","PA_Salle_P1","MR_FOF_S1_IFEA_PA_2627","TEST","Introduction to finite element method","GUSKOV Mikhail","EXAM : FEM"],["20270127T090000","20270127T120000","PA_SALLE_ACCENS","MR_FOF_S1_FLE1_PA_2627","CM","Foreign Language","CAMARERO Julia","FLE"]];
+
+const HUES={THSC:0,SMCH:24,MAT1:42,PDMS:78,DPST:140,IFEA:172,CAD1:200,NUMS:222,PMNG:248,BIBT:272,SENG:296,FLE1:322,LV2:345};
+const TYPES={CM:'Lecture',ED_TD:'Tutorial',TD:'Tutorial',TP:'Lab',TEST:'Exam',EXAM:'Exam'};
+const DAY=864e5, $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+// All times are Paris wall-clock values stored as UTC milliseconds, so the page works the same from any computer.
+const fmtP=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const parisNow=(d=new Date())=>{const p={};for(const x of fmtP.formatToParts(d))p[x.type]=x.value;return Date.UTC(+p.year,p.month-1,+p.day,+p.hour,+p.minute)};
+const parseDT=v=>{const m=/(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?)?(Z)?/.exec(v||'');if(!m)return NaN;const t=Date.UTC(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0));return m[7]?parisNow(new Date(t)):t};
+const dOf=t=>t-((t%DAY)+DAY)%DAY;
+const wd=t=>(new Date(t).getUTCDay()+6)%7;
+const mondayOf=t=>dOf(t)-wd(t)*DAY;
+const hm=t=>{const d=new Date(t);return String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')};
+const F=o=>new Intl.DateTimeFormat('en-GB',Object.assign({timeZone:'UTC'},o));
+const fWd=F({weekday:'short'}),fLong=F({weekday:'long',day:'numeric',month:'long'}),fDM=F({day:'numeric',month:'short'}),fMY=F({month:'long',year:'numeric'}),fWdDM=F({weekday:'short',day:'numeric',month:'short'});
+const dur=m=>{const h=Math.floor(m/60),r=m%60;return (h?h+' h':'')+(h&&r?' ':'')+(r?r+' min':'')||'0 min'};
+
+const key=code=>{const p=String(code).split('_'),i=p.indexOf('PA');return i>0?p[i-1]:(p[2]||code)};
+const room=r=>String(r||'').replace(/\\n/g,'').replace(/^PA_/,'').replace(/^salle_/i,'Salle ').replace(/_/g,' ').trim()||'Room not set';
+const person=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);const caps=w.filter(x=>/[A-Z]/.test(x)&&x===x.toUpperCase()&&x.length>1),rest=w.filter(x=>!caps.includes(x));const tc=x=>x.toLowerCase().replace(/(^|[-\s])\p{L}/gu,c=>c.toUpperCase());return caps.length&&rest.length?rest.join(' ')+' '+caps.map(tc).join(' '):w.join(' ')};
+const hueFor=k=>k in HUES?HUES[k]:[...k].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
+// Display names for courses whose timetable names are unclear.
+const RENAME={LV2:'Spanish',FLE1:'French'};
+const mk=a=>{const [s,e,r,code,type,mod,who,note]=a,k=key(code),T=String(type||'').toUpperCase();return {s:parseDT(s),e:parseDT(e),room:room(r),code,k,type:T,tl:TYPES[T]||T||'Session',exam:/TEST|EXAM/.test(T)||/^exam/i.test(note||''),mod:RENAME[k]||mod||code,who:person(who),note:String(note||'').replace(/^exam\s*:?\s*/i,'').trim(),h:hueFor(k)}};
+
+function parseICS(txt){
+  const lines=String(txt).replace(/\r\n?/g,'\n').replace(/\n[ \t]/g,'').split('\n');const out=[];let cur=null,inDesc=false;
+  for(const ln of lines){
+    if(ln==='BEGIN:VEVENT'){cur={d:{}};inDesc=false;continue}
+    if(ln==='END:VEVENT'){if(cur&&cur.DTSTART)out.push([cur.DTSTART,cur.DTEND||cur.DTSTART,cur.LOCATION,(cur.SUMMARY||'').split(' ')[0],cur.d.TYPE_ACTIVITE||((cur.SUMMARY||'').match(/\(([^)]+)\)/)||[])[1]||'',cur.d.MODULES||cur.SUMMARY,cur.d.INTERVENANTS,cur.d.DESCRIPTION]);cur=null;continue}
+    if(!cur)continue;
+    const dm=/^\s*-\s*([A-Z_]+)\s*:\s*(.*)$/.exec(ln);
+    if(inDesc&&dm){cur.d[dm[1]]=dm[2].replace(/\\n$/,'').replace(/\\,/g,',').trim();continue}
+    const m=/^([A-Z-]+)(?:;[^:]*)?:(.*)$/.exec(ln);if(!m)continue;
+    inDesc=m[1]==='DESCRIPTION';cur[m[1]]=m[2].replace(/\\n$/,'').replace(/\\,/g,',').trim();
+    if(inDesc&&m[2])for(const part of m[2].split('\\n')){const x=/-\s*([A-Z_]+)\s*:\s*(.*)/.exec(part);if(x)cur.d[x[1]]=x[2].trim()}
+  }
+  return out;
+}
+
+let EV=[],source='';
+function load(rows,src){EV=rows.map(mk).filter(e=>e.s&&e.e).sort((a,b)=>a.s-b.s);source=src}
+const saved=store.get('ensam-ics',null);
+if(saved&&saved.rows&&saved.rows.length)load(saved.rows,'Imported on '+saved.when);else load(SNAP,'Built-in copy from '+SNAP_DATE);
+
+const S={view:store.get('ensam-view','week'),cur:dOf(parisNow()),hidden:new Set(store.get('ensam-hidden',[])),q:''};
+// Courses not taken (CAD, Thermal Science, Product Design Method, French) start hidden.
+// Each is hidden once per browser; click its chip to show it again and that choice is kept.
+{const OFF=['CAD1','THSC','PDMS','FLE1'],done=new Set(store.get('ensam-defaults-off',store.get('ensam-electives-off',false)?['CAD1','THSC','PDMS']:[]));
+OFF.filter(k=>!done.has(k)).forEach(k=>{S.hidden.add(k);done.add(k)});
+// Spanish (LV2) was briefly hidden by mistake: show it again once.
+if(!store.get('ensam-lv2-shown',false)){S.hidden.delete('LV2');store.set('ensam-lv2-shown',true)}
+store.set('ensam-hidden',[...S.hidden]);store.set('ensam-defaults-off',[...done])}
+if(['day','week','month','agenda'].includes(location.hash.slice(1)))S.view=location.hash.slice(1);
+const narrow=()=>matchMedia('(max-width:640px)').matches;
+const vis=()=>{const q=S.q.toLowerCase();return EV.filter(e=>!S.hidden.has(e.k)&&(!q||(e.mod+' '+e.room+' '+e.who+' '+e.tl+' '+e.note).toLowerCase().includes(q)))};
+
+function evHTML(e,i,extra='',style=''){const now=parisNow();return `<button class="ev${e.exam?' exam':''}${e.e<now?' past':''}" style="--h:${e.h};${style}" data-i="${i}" ${extra}><b>${e.exam?'<span class="pill">Exam</span>':''}${esc(e.mod)}</b>${hm(e.s)}–${hm(e.e)} · ${esc(e.room)}</button>`}
+
+function header(){
+  const AV=EV.filter(e=>!S.hidden.has(e.k)); // hidden courses stay out of the summary cards and exam list
+  const now=parisNow(),cur=AV.filter(e=>e.s<=now&&now<e.e),nxt=AV.find(e=>e.s>now),today=AV.filter(e=>dOf(e.s)===dOf(now));
+  const rel=t=>{const m=Math.round((t-now)/6e4);if(m<60*12&&dOf(t)===dOf(now))return 'in '+dur(m);const dd=(dOf(t)-dOf(now))/DAY;return (dd===1?'tomorrow':fWdDM.format(t))+' at '+hm(t)};
+  const c=[];
+  if(cur[0]){const e=cur[0];c.push(`<button class="card" data-i="${EV.indexOf(e)}"><small>Happening now · ends ${hm(e.e)}</small><b>${esc(e.mod)}</b><span>${esc(e.room)} · ${esc(e.who)}</span></button>`)}
+  if(nxt)c.push(`<button class="card" data-i="${EV.indexOf(nxt)}"><small>Next · ${esc(rel(nxt.s))}</small><b>${esc(nxt.mod)}</b><span>${hm(nxt.s)}–${hm(nxt.e)} · ${esc(nxt.room)}</span></button>`);
+  {const left=today.filter(e=>e.s>now).length;c.push(`<div class="card" style="cursor:default"><small>Today · ${today.length?dur(Math.round(today.reduce((a,e)=>a+(e.e-e.s)/6e4,0)))+" of class":"free day"}</small><b>${today.length?today.length+' session'+(today.length>1?'s':''):'No classes'}</b><span>${today.length?(left?left+' still to come':'All done for today'):'Enjoy the day off'}</span></div>`)}
+  if(!c.length)c.push('<div class="card"><small>Nothing scheduled</small><b>No upcoming classes</b><span>Use Update schedule to load new dates</span></div>');
+  $('cards').innerHTML=c.join('');
+  const ex=AV.filter(e=>e.exam&&e.e>now).slice(0,5);
+  $('exams').innerHTML=ex.length?ex.map(e=>{const d=Math.round((dOf(e.s)-dOf(now))/DAY);return `<button class="ex" data-i="${EV.indexOf(e)}"><span class="d">${fDM.format(e.s)}</span><span class="n">${esc(e.mod)}</span><span class="c">${d===0?'today':d===1?'tomorrow':'in '+d+' days'}</span></button>`}).join(''):'<p class="note" style="color:#fff;opacity:.8">No exams coming up.</p>';
+}
+
+function chips(){
+  const mods=[...new Map(EV.map(e=>[e.k,e])).values()].sort((a,b)=>a.mod.localeCompare(b.mod));
+  $('chips').innerHTML=mods.map(e=>`<button class="chip" style="--h:${e.h}" data-k="${esc(e.k)}" aria-pressed="${!S.hidden.has(e.k)}"><i></i>${esc(e.mod)}</button>`).join('');
+}
+
+function hoursRange(list){let a=8,b=18;for(const e of list){a=Math.min(a,new Date(e.s).getUTCHours());b=Math.max(b,Math.ceil((e.e-dOf(e.e))/36e5))}return [a,Math.min(24,b)]}
+
+function dayCols(days,list){
+  const [h0,h1]=hoursRange(list),hr=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hr'))||56,now=parisNow(),H=(h1-h0)*hr;
+  const gut=`<div class="gut" style="height:${H}px">${Array.from({length:h1-h0},(_, i)=>i?`<span style="top:${i*hr}px">${String(h0+i).padStart(2,'0')}:00</span>`:'').join('')}</div>`;
+  const cols=days.map(d=>{
+    const es=list.filter(e=>dOf(e.s)===d),lanes=[];
+    const items=es.map(e=>{let l=lanes.findIndex(x=>x<=e.s);if(l<0){l=lanes.length;lanes.push(0)}lanes[l]=e.e;return [e,l]});
+    const n=Math.max(1,lanes.length);
+    const blocks=items.map(([e,l])=>{const top=((e.s-d)/36e5-h0)*hr,h=Math.max(26,(e.e-e.s)/36e5*hr-3);return evHTML(e,EV.indexOf(e),'',`top:${top}px;height:${h}px;left:calc(${l/n*100}% + 4px);right:calc(${(n-l-1)/n*100}% + 4px)`)}).join('');
+    const nl=d===dOf(now)&&(now-d)/36e5>=h0&&(now-d)/36e5<=h1?`<div class="now" style="top:${((now-d)/36e5-h0)*hr}px"></div>`:'';
+    return `<div class="col${d===dOf(now)?' today':''}" style="height:${H}px">${blocks}${nl}</div>`}).join('');
+  const hds=days.map(d=>`<div class="hd${d===dOf(now)?' today':''}" data-d="${d}"><small>${fWd.format(d)}</small><b>${new Date(d).getUTCDate()}</b></div>`).join('');
+  return `<div class="grid" style="grid-template-columns:52px repeat(${days.length},minmax(0,1fr))"><div class="hd" style="border-left:0;cursor:default"></div>${hds}${gut}${cols}</div>`;
+}
+
+function render(){
+  store.set('ensam-view',S.view);store.set('ensam-hidden',[...S.hidden]);
+  for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.v===S.view);
+  const list=vis(),now=parisNow(),m=$('main');let v=S.view,title='',stat=list=>{const mins=list.reduce((a,e)=>a+(e.e-e.s)/6e4,0);return list.length+' session'+(list.length===1?'':'s')+' · '+dur(Math.round(mins))};
+  if(v==='week'&&narrow())v='day';
+  if(v==='week'||v==='day'){
+    const mon=mondayOf(S.cur),wk=list.filter(e=>e.s>=mon&&e.s<mon+7*DAY);
+    const days=[0,1,2,3,4,5,6].map(i=>mon+i*DAY).filter((d,i)=>i<5||wk.some(e=>dOf(e.s)===d));
+    if(v==='week'){title='Week of '+fDM.format(mon);$('stat').textContent='This week: '+stat(wk);m.innerHTML=wk.length?dayCols(days,list):dayCols(days,list)+'<p class="empty">No sessions this week.</p>'}
+    else{const de=list.filter(e=>dOf(e.s)===S.cur);title=fLong.format(S.cur);$('stat').textContent=stat(de);
+      const strip=`<div class="strip" style="--n:${days.length}">${days.map(d=>{const n=wk.filter(e=>dOf(e.s)===d).length;return `<button data-d="${d}" aria-pressed="${d===S.cur}"><small>${fWd.format(d)}</small><b>${new Date(d).getUTCDate()}</b>${n?'<i></i>':''}</button>`}).join('')}</div>`;
+      m.innerHTML=strip+(de.length?dayCols([S.cur],list):'<p class="empty">No classes on this day.</p>')}
+  }else if(v==='month'){
+    const d=new Date(S.cur),first=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1),start=mondayOf(first),mEnd=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1);
+    const ml=list.filter(e=>e.s>=first&&e.s<mEnd);title=fMY.format(first);$('stat').textContent=stat(ml);
+    let cells='';for(let t=start;t<mEnd||wd(t)!==0;t+=DAY){const de=list.filter(e=>dOf(e.s)===t);
+      cells+=`<div class="mc${t<first||t>=mEnd?' out':''}${t===dOf(now)?' today':''}" data-d="${t}" role="button" tabindex="0"><span class="n">${new Date(t).getUTCDate()}</span>${de.map(e=>evHTML(e,EV.indexOf(e))).join('')}</div>`}
+    m.innerHTML=`<div class="mon">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class="wd">${x}</div>`).join('')}${cells}</div>`;
+  }else{
+    const from=S.showPast?0:dOf(now),al=list.filter(e=>e.e>=from);title=S.showPast?'All sessions':'From today';$('stat').textContent=stat(al);
+    const g=new Map();for(const e of al){const k=dOf(e.s);if(!g.has(k))g.set(k,[]);g.get(k).push(e)}
+    m.innerHTML=`<div class="ag"><button class="btn" id="past">${S.showPast?'Hide past sessions':'Show past sessions'}</button>${al.length?[...g].map(([d,es])=>`<h3 class="${d===dOf(now)?'today':''}">${d===dOf(now)?'Today · ':''}${fLong.format(d)}</h3>${es.map(e=>`<div class="row"><div class="t">${hm(e.s)}<small>${dur(Math.round((e.e-e.s)/6e4))}</small></div><button class="ev${e.exam?' exam':''}" style="--h:${e.h}" data-i="${EV.indexOf(e)}"><b>${e.exam?'<span class="pill">Exam</span>':''}${esc(e.mod)}</b>${esc(e.tl)} · ${esc(e.room)} · ${esc(e.who)} · until ${hm(e.e)}</button></div>`).join('')}`).join(''):'<p class="empty">Nothing matches.</p>'}</div>`;
+  }
+  $('rng').textContent=title;
+  $('srcinfo').textContent=source+' · '+EV.length+' sessions, '+(EV.length?fDM.format(EV[0].s)+' to '+fDM.format(EV[EV.length-1].s):'');
+  header();
+}
+
+function openEv(i){const e=EV[i];if(!e)return;
+  $('dlg').style.setProperty('--h',e.h);$('dlg').className='dlg';
+  $('dlg').innerHTML=`<div class="dh"><span class="pill">${esc(e.tl)}</span><h2>${esc(e.mod)}</h2></div><dl class="dl"><dt>When</dt><dd>${esc(fLong.format(dOf(e.s)))}<br>${hm(e.s)}–${hm(e.e)} (${dur(Math.round((e.e-e.s)/6e4))})</dd><dt>Room</dt><dd>${esc(e.room)}</dd><dt>Teacher</dt><dd>${esc(e.who||'Not set')}</dd>${e.note&&e.note.toLowerCase()!==e.mod.toLowerCase()?`<dt>Note</dt><dd>${esc(e.note)}</dd>`:''}<dt>Course code</dt><dd style="overflow-wrap:anywhere">${esc(e.code)}</dd></dl><div class="df"><button class="btn" id="close">Close</button></div>`;
+  $('ov').classList.add('on');$('close').focus()}
+
+function openImport(msg){
+  $('dlg').className='dlg';$('dlg').style.removeProperty('--h');
+  $('dlg').innerHTML=`<div style="padding:20px"><h2 style="margin:0 0 8px;font-size:28px">Update schedule</h2>${msg?`<p class="note" style="color:var(--acc)">${esc(msg)}</p>`:''}<p class="note">This reloads the latest copy of your LISE timetable (refreshed automatically every 3 hours). You can also choose or paste an .ics file.</p><p><button class="btn" id="live">Reload from LISE</button> <label class="btn" style="display:inline-flex;align-items:center">Choose .ics file<input type="file" id="file" accept=".ics,text/calendar" hidden></label></p><textarea id="paste" placeholder="BEGIN:VCALENDAR ..."></textarea><div class="df" style="padding:12px 0 0"><button class="btn" id="reset">Use built-in copy</button><button class="btn" id="close">Close</button><button class="btn" id="apply" style="background:var(--bord);color:#fff;border-color:var(--bord)">Load pasted text</button></div></div>`;
+  $('ov').classList.add('on')}
+
+function applyICS(txt,label){const rows=parseICS(txt);if(!rows.length){openImport('No events found in that file.');return false}
+  const when=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date());
+  load(rows,label+' '+when);store.set('ensam-ics',{rows,when});chips();render();return true}
+
+async function live(quiet){
+  if(location.protocol==='file:'){if(!quiet)openImport('Live reload needs the calendar to be opened with "Open calendar.bat".');return}
+  try{const r=await fetch('feed.ics?'+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);const t=await r.text();if(applyICS(t,'From LISE (refreshed every 3 h), loaded')&&!quiet)$('ov').classList.remove('on')}
+  catch(err){if(!quiet)openImport('Could not reach LISE ('+err.message+'). Showing the last saved copy.')}
+}
+
+document.addEventListener('click',ev=>{
+  const t=ev.target.closest('button,[data-d],label');if(!t)return;
+  if(t.dataset.i!=null){ev.stopPropagation();openEv(+t.dataset.i);return}
+  if(t.dataset.v){S.view=t.dataset.v;history.replaceState(null,'','#'+S.view);render();return}
+  if(t.dataset.k){S.hidden.has(t.dataset.k)?S.hidden.delete(t.dataset.k):S.hidden.add(t.dataset.k);t.setAttribute('aria-pressed',!S.hidden.has(t.dataset.k));render();return}
+  if(t.dataset.d){S.cur=+t.dataset.d;S.view='day';render();return}
+  const id=t.id,step=S.view==='month'?0:S.view==='day'||(S.view==='week'&&narrow())?1:7;
+  if(id==='prev'||id==='next'){const sg=id==='prev'?-1:1;if(step){S.cur+=sg*step*DAY}else{const d=new Date(S.cur);S.cur=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+sg,1)}render()}
+  else if(id==='today'){S.cur=dOf(parisNow());render()}
+  else if(id==='past'){S.showPast=!S.showPast;render()}
+  else if(id==='upd')openImport();
+  else if(id==='close')$('ov').classList.remove('on');
+  else if(id==='live')live(false);
+  else if(id==='reset'){store.set('ensam-ics',null);load(SNAP,'Built-in copy from '+SNAP_DATE);chips();render();$('ov').classList.remove('on')}
+  else if(id==='apply'){if(applyICS($('paste').value,'Imported'))$('ov').classList.remove('on')}
+});
+document.addEventListener('change',ev=>{if(ev.target.id==='file'&&ev.target.files[0])ev.target.files[0].text().then(t=>{if(applyICS(t,'Imported'))$('ov').classList.remove('on')})});
+$('ov').addEventListener('click',ev=>{if(ev.target.id==='ov')$('ov').classList.remove('on')});
+$('q').addEventListener('input',ev=>{S.q=ev.target.value;render()});
+document.addEventListener('keydown',ev=>{
+  if(ev.key==='Escape'){$('ov').classList.remove('on');return}
+  if(ev.target.matches('input,textarea')||$('ov').classList.contains('on'))return;
+  if(ev.key==='ArrowLeft')$('prev').click();else if(ev.key==='ArrowRight')$('next').click();else if(ev.key==='t')$('today').click();
+  else if(ev.key==='Enter'&&ev.target.dataset.d){S.cur=+ev.target.dataset.d;S.view='day';render()}
+});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['day','week','month','agenda'].includes(h)){S.view=h;render()}});
+let lastNarrow=narrow();window.addEventListener('resize',()=>{if(narrow()!==lastNarrow){lastNarrow=narrow();render()}});
+// jump to the first week with classes if today is outside the timetable
+if(EV.length&&!EV.some(e=>e.s>=mondayOf(S.cur)&&e.s<mondayOf(S.cur)+7*DAY)&&S.cur<EV[0].s)S.cur=dOf(EV[0].s);
+chips();render();setInterval(render,60000);live(true);
+}
+</script>
+</body>
+</html>
