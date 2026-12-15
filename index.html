@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Timetable">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>ENSAM Timetable</title>
 <link rel="icon" href="calendar.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -110,6 +114,21 @@ textarea{width:100%;min-height:120px;border:1px solid var(--line2);border-radius
 .note{font-size:14px;color:var(--mute)}
 @media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){:root{--hr:52px}.bar{position:static}.chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.chip{flex:none}.title{width:100%}#q{flex:1}.mc{min-height:64px}.mc .ev{font-size:0;height:6px;padding:0;border-width:0}.row{grid-template-columns:4.2em minmax(0,1fr)}.row .t{font-size:22px}}
+@media(max-width:640px){
+  body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+  main{padding:10px 8px calc(28px + env(safe-area-inset-bottom))}
+  .bar{padding:8px 10px}.barin{gap:8px}.title{font-size:21px}
+  .btn{padding:0 12px;min-height:40px}#today{flex:1}.seg{order:5;flex:1 1 100%}.seg button{flex:1;padding:0 6px;min-height:40px;font-size:15px}#q{order:6;flex:1 1 100%;width:auto}.stat{order:7}
+  .stat{font-size:12.5px}
+  .grid.wk{border-radius:10px}
+  .grid.wk .hd{padding:5px 1px}.grid.wk .hd small{font-size:11px}.grid.wk .hd b{font-size:20px}
+  .grid.wk .gut span{font-size:10px;right:3px}
+  .grid.wk .col .ev{padding:3px 4px;border-radius:6px;font-size:10px;line-height:1.15}
+  .ev.mini .tm{font-size:9.5px;opacity:.8;font-variant-numeric:tabular-nums}
+  .ev.mini b{font-size:10.5px;line-height:1.12;font-weight:600;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word;margin:1px 0}
+  .ev.mini .rm{font-size:9.5px;opacity:.85}
+  .ev.mini.exam{border-width:1.5px}
+}
 @media(prefers-reduced-motion:no-preference){.now{transition:top .6s}.ev{transition:transform .12s}.ev:hover{transform:translateY(-1px)}}
 </style>
 </head>
@@ -208,6 +227,9 @@ const vis=()=>{const q=S.q.toLowerCase();return EV.filter(e=>!S.hidden.has(e.k)&
 
 function evHTML(e,i,extra='',style=''){const now=parisNow();return `<button class="ev${e.exam?' exam':''}${e.e<now?' past':''}" style="--h:${e.h};${style}" data-i="${i}" ${extra}><b>${e.exam?'<span class="pill">Exam</span>':''}${esc(e.mod)}</b>${hm(e.s)}–${hm(e.e)} · ${esc(e.room)}</button>`}
 
+const shortRoom=r=>String(r||'').replace(/^PA_Salle_/i,'').replace(/^PA_/i,'').replace(/_/g,' ');
+function evMini(e,i,style){const now=parisNow();return `<button class="ev mini${e.exam?' exam':''}${e.e<now?' past':''}" style="--h:${e.h};${style}" data-i="${i}" title="${esc(e.mod)}"><span class="tm">${hm(e.s)}</span><b>${e.exam?'⚑ ':''}${esc(e.mod)}</b><span class="rm">${esc(shortRoom(e.room))}</span></button>`}
+
 function header(){
   const AV=EV.filter(e=>!S.hidden.has(e.k)); // hidden courses stay out of the summary cards and exam list
   const now=parisNow(),cur=AV.filter(e=>e.s<=now&&now<e.e),nxt=AV.find(e=>e.s>now),today=AV.filter(e=>dOf(e.s)===dOf(now));
@@ -230,24 +252,23 @@ function chips(){
 function hoursRange(list){let a=8,b=18;for(const e of list){a=Math.min(a,new Date(e.s).getUTCHours());b=Math.max(b,Math.ceil((e.e-dOf(e.e))/36e5))}return [a,Math.min(24,b)]}
 
 function dayCols(days,list){
-  const [h0,h1]=hoursRange(list),hr=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hr'))||56,now=parisNow(),H=(h1-h0)*hr;
+  const mini=narrow()&&days.length>1,pad=mini?2:4,[h0,h1]=hoursRange(list),hr=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hr'))||56,now=parisNow(),H=(h1-h0)*hr;
   const gut=`<div class="gut" style="height:${H}px">${Array.from({length:h1-h0},(_, i)=>i?`<span style="top:${i*hr}px">${String(h0+i).padStart(2,'0')}:00</span>`:'').join('')}</div>`;
   const cols=days.map(d=>{
     const es=list.filter(e=>dOf(e.s)===d),lanes=[];
     const items=es.map(e=>{let l=lanes.findIndex(x=>x<=e.s);if(l<0){l=lanes.length;lanes.push(0)}lanes[l]=e.e;return [e,l]});
     const n=Math.max(1,lanes.length);
-    const blocks=items.map(([e,l])=>{const top=((e.s-d)/36e5-h0)*hr,h=Math.max(26,(e.e-e.s)/36e5*hr-3);return evHTML(e,EV.indexOf(e),'',`top:${top}px;height:${h}px;left:calc(${l/n*100}% + 4px);right:calc(${(n-l-1)/n*100}% + 4px)`)}).join('');
+    const blocks=items.map(([e,l])=>{const top=((e.s-d)/36e5-h0)*hr,h=Math.max(26,(e.e-e.s)/36e5*hr-3);const st=`top:${top}px;height:${h}px;left:calc(${l/n*100}% + ${pad}px);right:calc(${(n-l-1)/n*100}% + ${pad}px)`;return mini?evMini(e,EV.indexOf(e),st):evHTML(e,EV.indexOf(e),'',st)}).join('');
     const nl=d===dOf(now)&&(now-d)/36e5>=h0&&(now-d)/36e5<=h1?`<div class="now" style="top:${((now-d)/36e5-h0)*hr}px"></div>`:'';
     return `<div class="col${d===dOf(now)?' today':''}" style="height:${H}px">${blocks}${nl}</div>`}).join('');
   const hds=days.map(d=>`<div class="hd${d===dOf(now)?' today':''}" data-d="${d}"><small>${fWd.format(d)}</small><b>${new Date(d).getUTCDate()}</b></div>`).join('');
-  return `<div class="grid" style="grid-template-columns:52px repeat(${days.length},minmax(0,1fr))"><div class="hd" style="border-left:0;cursor:default"></div>${hds}${gut}${cols}</div>`;
+  return `<div class="grid${mini?' wk':''}" style="grid-template-columns:${mini?30:52}px repeat(${days.length},minmax(0,1fr))"><div class="hd" style="border-left:0;cursor:default"></div>${hds}${gut}${cols}</div>`;
 }
 
 function render(){
   store.set('ensam-view',S.view);store.set('ensam-hidden',[...S.hidden]);
   for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.v===S.view);
   const list=vis(),now=parisNow(),m=$('main');let v=S.view,title='',stat=list=>{const mins=list.reduce((a,e)=>a+(e.e-e.s)/6e4,0);return list.length+' session'+(list.length===1?'':'s')+' · '+dur(Math.round(mins))};
-  if(v==='week'&&narrow())v='day';
   if(v==='week'||v==='day'){
     const mon=mondayOf(S.cur),wk=list.filter(e=>e.s>=mon&&e.s<mon+7*DAY);
     const days=[0,1,2,3,4,5,6].map(i=>mon+i*DAY).filter((d,i)=>i<5||wk.some(e=>dOf(e.s)===d));
@@ -297,7 +318,7 @@ document.addEventListener('click',ev=>{
   if(t.dataset.v){S.view=t.dataset.v;history.replaceState(null,'','#'+S.view);render();return}
   if(t.dataset.k){S.hidden.has(t.dataset.k)?S.hidden.delete(t.dataset.k):S.hidden.add(t.dataset.k);t.setAttribute('aria-pressed',!S.hidden.has(t.dataset.k));render();return}
   if(t.dataset.d){S.cur=+t.dataset.d;S.view='day';render();return}
-  const id=t.id,step=S.view==='month'?0:S.view==='day'||(S.view==='week'&&narrow())?1:7;
+  const id=t.id,step=S.view==='month'?0:S.view==='day'?1:7;
   if(id==='prev'||id==='next'){const sg=id==='prev'?-1:1;if(step){S.cur+=sg*step*DAY}else{const d=new Date(S.cur);S.cur=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+sg,1)}render()}
   else if(id==='today'){S.cur=dOf(parisNow());render()}
   else if(id==='past'){S.showPast=!S.showPast;render()}
@@ -317,6 +338,10 @@ document.addEventListener('keydown',ev=>{
   else if(ev.key==='Enter'&&ev.target.dataset.d){S.cur=+ev.target.dataset.d;S.view='day';render()}
 });
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['day','week','month','agenda'].includes(h)){S.view=h;render()}});
+{let x0=null,y0=0;const mn=$('main');
+mn.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+mn.addEventListener('touchend',e=>{if(x0==null||S.view==='agenda')return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
+  if(Math.abs(dx)>60&&Math.abs(dy)<Math.abs(dx)*.6)$(dx<0?'next':'prev').click()},{passive:true});}
 let lastNarrow=narrow();window.addEventListener('resize',()=>{if(narrow()!==lastNarrow){lastNarrow=narrow();render()}});
 // jump to the first week with classes if today is outside the timetable
 if(EV.length&&!EV.some(e=>e.s>=mondayOf(S.cur)&&e.s<mondayOf(S.cur)+7*DAY)&&S.cur<EV[0].s)S.cur=dOf(EV[0].s);
