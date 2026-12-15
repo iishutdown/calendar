@@ -10,7 +10,7 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Download the timetable
         env:
           FEED_URL: ${{ secrets.LISE_FEED_URL }}
