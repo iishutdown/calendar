@@ -1,0 +1,10 @@
+version: 1
+bundleID: com.iishutdown.timetable
+product: Timetable
+infoPath: Resources/App-Info.plist
+entitlementsPath: Resources/Timetable.entitlements
+iconPath: Resources/AppIcon.png
+extensions:
+  - product: TimetableWidget
+    infoPath: Resources/Widget-Info.plist
+    entitlementsPath: Resources/Timetable.entitlements
