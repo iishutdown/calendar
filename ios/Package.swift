@@ -16,7 +16,14 @@ let package = Package(
     ],
     targets: [
         .target(name: "Timetable", dependencies: ["TimetableUI", "TimetableCore"]),
-        .target(name: "TimetableWidget", dependencies: ["TimetableUI", "TimetableCore"]),
+        .target(
+            name: "TimetableWidget",
+            dependencies: ["TimetableUI", "TimetableCore"],
+            // xtool starts extensions at _NSExtensionMain, so nothing refers to the widgets' own
+            // _main and the linker strips all of their code. This keeps it.
+            // See https://github.com/xtool-org/xtool/issues/313
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-u", "-Xlinker", "_main"])]
+        ),
         .target(name: "TimetableUI", dependencies: ["TimetableCore"]),
     ],
     swiftLanguageModes: [.v5]
