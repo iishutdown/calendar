@@ -3,3 +3,4 @@ xtool/
 .swiftpm/
 .sourcekit-lsp/
 *.xcodeproj
+.bsp/
